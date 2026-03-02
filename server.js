@@ -1,10 +1,20 @@
 const express = require("express");
 const cors = require("cors");
 const app = express();
-app.use(cors());
+
+app.use(cors({
+  origin: "*",
+  methods: ["GET", "POST"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
+
 app.use(express.json({ limit: "10mb" }));
 
-const GROQ_API_KEY = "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";
+const GROQ_API_KEY = process.env.GROQ_API_KEY;
+
+app.get("/", (req, res) => {
+  res.json({ status: "GeoStone Backend Running!" });
+});
 
 app.post("/analyze", async (req, res) => {
   try {
@@ -58,18 +68,11 @@ app.post("/analyze", async (req, res) => {
     if (data.error) return res.status(400).json({ error: data.error.message });
 
     let text = data.choices[0].message.content;
-    
-    // Simple clean - remove markdown only
     text = text.replace(/```json/gi, "").replace(/```/g, "").trim();
-    
-    // Find start and end of JSON
     const start = text.indexOf("{");
     const end = text.lastIndexOf("}");
     if (start === -1 || end === -1) return res.status(400).json({ error: "No JSON found" });
-    
     const jsonStr = text.substring(start, end + 1);
-    
-    // Direct parse - no modifications
     const parsed = JSON.parse(jsonStr);
     res.json(parsed);
 
@@ -79,4 +82,5 @@ app.post("/analyze", async (req, res) => {
   }
 });
 
-app.listen(5000, () => console.log("GeoStone Server running on http://localhost:5000"));
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`GeoStone Server running on port ${PORT}`));
